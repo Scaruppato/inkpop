@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/Scaruppato/inkpop/releases/latest/download/InkPop.exe"><b>Download InkPop.exe</b></a>
+  · <a href="https://scaruppato.github.io/inkpop/">Website and live demo</a>
   · Windows 10 and 11 · under 1 MB · no installer
 </p>
 
