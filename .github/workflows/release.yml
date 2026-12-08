@@ -1,0 +1,48 @@
+# Builds InkPop.exe and publishes a GitHub release when a version tag is pushed (git tag v1.0.0 && git push --tags).
+# The app's auto-update reads the latest release and needs both InkPop.exe and InkPop.exe.sha256.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Check the tag matches Cargo.toml
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}".TrimStart('v')
+          $ver = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ($tag -ne $ver) { throw "Tag v$tag does not match Cargo.toml version $ver" }
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target/release/InkPop.exe dist/InkPop.exe
+          $hash = (Get-FileHash dist/InkPop.exe -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Path dist/InkPop.exe.sha256 -Value "$hash  InkPop.exe" -NoNewline -Encoding ascii
+          New-Item -ItemType Directory -Force pkg | Out-Null
+          Copy-Item dist/InkPop.exe, LICENSE, THIRD-PARTY-NOTICES.txt, res/fonts/OFL.txt pkg/
+          Compress-Archive -Path pkg/* -DestinationPath "dist/InkPop-${{ github.ref_name }}.zip"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: InkPop ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            dist/InkPop.exe
+            dist/InkPop.exe.sha256
+            dist/InkPop-${{ github.ref_name }}.zip

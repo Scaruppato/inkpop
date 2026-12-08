@@ -1,0 +1,4 @@
+/target/
+/InkPop.exe
+*.pdb
+*.old.exe
