@@ -190,6 +190,43 @@ fn main() {
         let _ = out.save_png(&args[2]);
         return;
     }
+    if args.len() >= 3 && args[1] == "--export-web" {
+        // website assets: every toolbar icon (white and ink, 48 px) and every sticker (128 px), transparent PNGs
+        gdip::startup();
+        let dir = std::path::Path::new(&args[2]);
+        let _ = std::fs::create_dir_all(dir);
+        let names = ["pointer", "pen", "marker", "arrow", "line", "rect", "ellipse", "shapes", "text", "censor", "sticker",
+            "undo", "redo", "snip", "more", "collapse", "close", "trash", "board", "copy", "save", "settings", "live", "static", "rotate", "help", "grip"];
+        for (suffix, color) in [("w", gdip::WHITE), ("k", 0xFF1C1C22u32)] {
+            for n in names {
+                let b = gdip::Bitmap::new(48, 48, gdip::FMT_ARGB32);
+                {
+                    let g = gdip::Graphics::from_image(&b);
+                    g.smoothing(gdip::SMOOTH_AA);
+                    icons::draw(&g, n, gdip::RectF { x: 4.0, y: 4.0, w: 40.0, h: 40.0 }, color, icons::stroke_for(40.0));
+                }
+                let _ = b.save_png(&dir.join(format!("ic-{}-{}.png", n, suffix)).display().to_string());
+            }
+        }
+        let fam = gdip::FontFamily::new(lang::ui_font());
+        for k in 0..stickers::COUNT {
+            let b = gdip::Bitmap::new(128, 128, gdip::FMT_ARGB32);
+            {
+                let g = gdip::Graphics::from_image(&b);
+                stickers::draw(&g, k, 64.0, 64.0, 104.0, 0xFF3B82F6, 1, 1.0, &fam);
+            }
+            let _ = b.save_png(&dir.join(format!("st-{}.png", k)).display().to_string());
+        }
+        for n in 1..=3u32 {
+            let b = gdip::Bitmap::new(128, 128, gdip::FMT_ARGB32);
+            {
+                let g = gdip::Graphics::from_image(&b);
+                stickers::draw(&g, stickers::NUMBER, 64.0, 64.0, 104.0, 0xFF3B82F6, n, 1.0, &fam);
+            }
+            let _ = b.save_png(&dir.join(format!("st-num-{}.png", n)).display().to_string());
+        }
+        return;
+    }
     if args.len() >= 3 && args[1] == "--render-stickers" {
         // test aid: all stickers, small and large, on a light and a dark background
         gdip::startup();

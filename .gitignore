@@ -2,3 +2,5 @@
 /InkPop.exe
 *.pdb
 *.old.exe
+/docs/.taste-skill/
+/docs/shots/
